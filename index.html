@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My To-Do List</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: pink(135deg, #2c3e50, #8e44ad);
+      margin: 0;
+      padding: 20px;
+      color: #fff;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .task-form {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      background: rgba(255,255,255,0.1);
+      padding: 20px;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+    input, select, button {
+      padding: 10px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+    }
+    input, select {
+      flex: 1;
+      min-width: 150px;
+    }
+    button {
+      background: #9b59b6;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #8e44ad;
+    }
+    .task-list {
+      max-width: 800px;
+      margin: auto;
+    }
+    .category {
+      margin-bottom: 25px;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .category h2 {
+      color: #f1c40f;
+      margin-bottom: 12px;
+    }
+    .task {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+    .task:last-child {
+      border-bottom: none;
+    }
+    .deadline {
+      font-size: 12px;
+      margin-left: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 500;
+    }
+    .overdue { background: #e74c3c; }
+    .today { background: #f39c12; }
+    .upcoming { background: #2ecc71; }
+    .actions button {
+      margin-left: 5px;
+      padding: 5px 8px;
+      font-size: 12px;
+      background: #34495e;
+      color: #fff;
+    }
+    .actions button:hover {
+      background: #2c3e50;
+    }
+    .filter {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    select#filterCategory {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>My Tasks</h1>
+
+  <!-- Task Input Form -->
+  <div class="task-form">
+    <input type="text" id="taskInput" placeholder="Enter task...">
+    <select id="categoryInput">
+      <option value="Work">Work</option>
+      <option value="Study">Study</option>
+      <option value="Personal">Personal</option>
+    </select>
+    <input type="date" id="deadlineInput">
+    <button onclick="addTask()">Add Task</button>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter">
+    <label for="filterCategory">Filter by Category:</label>
+    <select id="filterCategory" onchange="displayTasks()">
+      <option value="All">All</option>
+      <option value="Work">Work</option>
+      <option value="Study">Study</option>
+      <option value="Personal">Personal</option>
+    </select>
+  </div>
+
+  <!-- Task Display -->
+  <div class="task-list" id="taskList"></div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function addTask() {
+      const taskText = document.getElementById('taskInput').value;
+      const category = document.getElementById('categoryInput').value;
+      const deadline = document.getElementById('deadlineInput').value;
+
+      if (taskText === '' || deadline === '') {
+        alert("Please enter task and deadline!");
+        return;
+      }
+
+      const task = {
+        id: Date.now(),
+        text: taskText,
+        category: category,
+        deadline: deadline
+      };
+
+      tasks.push(task);
+      saveTasks();
+      displayTasks();
+
+      document.getElementById('taskInput').value = '';
+      document.getElementById('deadlineInput').value = '';
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      displayTasks();
+    }
+
+    function editTask(id) {
+      const task = tasks.find(t => t.id === id);
+      document.getElementById('taskInput').value = task.text;
+      document.getElementById('categoryInput').value = task.category;
+      document.getElementById('deadlineInput').value = task.deadline;
+      deleteTask(id);
+    }
+
+    function getDeadlineClass(deadline) {
+      const today = new Date().toISOString().split("T")[0];
+      if (deadline < today) return "overdue";
+      if (deadline === today) return "today";
+      return "upcoming";
+    }
+
+    function displayTasks() {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+
+      const filter = document.getElementById('filterCategory').value;
+      const categories = ["Work", "Study", "Personal"];
+
+      categories.forEach(cat => {
+        const catTasks = tasks.filter(t => t.category === cat && (filter === "All" || filter === cat));
+        if (catTasks.length > 0) {
+          const catDiv = document.createElement('div');
+          catDiv.className = "category";
+          catDiv.innerHTML = `<h2>${cat}</h2>`;
+
+          catTasks.forEach(t => {
+            const taskDiv = document.createElement('div');
+            taskDiv.className = "task";
+
+            const deadlineClass = getDeadlineClass(t.deadline);
+
+            taskDiv.innerHTML = `
+              <span>${t.text} 
+                <span class="deadline ${deadlineClass}">${t.deadline}</span>
+              </span>
+              <div class="actions">
+                <button onclick="editTask(${t.id})">✏️ Edit</button>
+                <button onclick="deleteTask(${t.id})">🗑️ Delete</button>
+              </div>
+            `;
+            catDiv.appendChild(taskDiv);
+          });
+
+          taskList.appendChild(catDiv);
+        }
+      });
+    }
+
+    displayTasks();
+  </script>
+
+</body>
+</html>
